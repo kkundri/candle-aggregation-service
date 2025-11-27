@@ -241,7 +241,7 @@ Volume bars appear at the bottom of the chart:
 | Grid | Dark Gray | `#1e222d` |
 
 ---
-
+![img.png](img.png)
 ## Domain Model
 
 ### BidAskEvent
@@ -500,7 +500,8 @@ curl "http://localhost:8080/history?symbol=BTC-USD&interval=1m&from=1620000000&t
   "errmsg": "Invalid interval: 2m. Valid values are: 1s, 5s, 1m, 15m, 1h"
 }
 ```
-
+Output - 
+![img_1.png](img_1.png)
 ### GET /history/intervals
 
 Get all supported intervals.

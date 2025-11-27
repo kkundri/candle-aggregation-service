@@ -1,6 +1,41 @@
 ## Candle Aggregation Service
 
-Backend Java service that ingests a continuous stream of bid/ask market data, aggregates it into OHLC candles for multiple symbols and intervals, and exposes a REST API for historical candle data.
+Backend Java service that ingests real-time bid/ask market data, aggregates it into OHLC candlesticks, and exposes a REST API for historical data.
+
+---
+
+## 🚀 Quick Start (3 Steps)
+
+### Step 1: Prerequisites
+- Java 17+ installed (`java -version`)
+- Maven 3.6+ installed (`mvn -version`)
+
+### Step 2: Run the Application
+
+**Option A: Using Maven**
+```bash
+cd candle-aggregation-service
+mvn spring-boot:run
+```
+
+**Option B: Using IDE**
+1. Open project in IntelliJ IDEA / Eclipse / VS Code
+2. Navigate to `src/main/java/com/example/candles/CandleAggregationServiceApplication.java`
+3. Right-click → Run 'CandleAggregationServiceApplication'
+
+**Option C: Using JAR**
+```bash
+mvn clean package -DskipTests
+java -jar target/candle-aggregation-service-0.0.1-SNAPSHOT.jar
+```
+
+### Step 3: Open in Browser
+- **Chart UI**: http://localhost:8080
+- **Swagger API**: http://localhost:8080/swagger-ui.html
+
+That's it! The service connects to Coinbase WebSocket and starts receiving live BTC-USD and ETH-USD data.
+
+---
 
 ### Tech Stack
 

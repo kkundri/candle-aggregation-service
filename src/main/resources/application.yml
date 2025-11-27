@@ -5,13 +5,6 @@ spring:
   application:
     name: candle-aggregation-service
 
-# ============================================
-# Actuator / Health Check Configuration
-# ============================================
-# Health endpoint: http://localhost:8080/actuator/health
-# Info endpoint:   http://localhost:8080/actuator/info
-# Metrics:         http://localhost:8080/actuator/metrics
-
 management:
   endpoints:
     web:
@@ -30,13 +23,6 @@ info:
     description: Real-time OHLC candlestick aggregation from bid/ask market data
     version: 1.0.0
 
-# ============================================
-# Swagger / OpenAPI Configuration
-# ============================================
-# Swagger UI:     http://localhost:8080/swagger-ui.html
-# OpenAPI JSON:   http://localhost:8080/v3/api-docs
-# OpenAPI YAML:   http://localhost:8080/v3/api-docs.yaml
-
 springdoc:
   api-docs:
     enabled: true
@@ -50,81 +36,16 @@ springdoc:
     try-it-out-enabled: true
   show-actuator: true
 
-# ============================================
-# Logging Configuration
-# ============================================
-# Set logging levels for tick data visibility
-# 
-# Log Levels (from most to least verbose):
-#   TRACE - Raw WebSocket messages
-#   DEBUG - All ticks (for random source) + parsed messages
-#   INFO  - All ticks (for WebSocket/Finnhub sources) + important events
-#   WARN  - Warnings and errors only
-#   ERROR - Errors only
-#
 logging:
   level:
-    # Root logger
     root: INFO
-    # Application packages
     com.example.candles: INFO
-    # Stream/Data source packages - SET TO INFO TO SEE ALL TICKS
     com.example.candles.stream: INFO
-    # Set to DEBUG to see simulated ticks from RandomMarketDataSource
-    com.example.candles.stream.RandomMarketDataSource: INFO
-    # Set to DEBUG to see raw WebSocket messages
-    com.example.candles.stream.WebSocketMarketDataSource: INFO
-    com.example.candles.stream.FinnhubMarketDataSource: INFO
   pattern:
     console: "%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
-
-# ============================================
-# Market Data Stream Configuration
-# ============================================
-# source-type options:
-#   - "random"    : Simulated data (default, no account needed)
-#   - "websocket" : Coinbase/Binance WebSocket (free, no account)
-#   - "finnhub"   : Finnhub real-time data (free API key required)
-#
-# symbols: comma-separated list of trading pairs/stocks
-# tick-interval-ms: interval for random generator only
-# websocket-url: WebSocket endpoint for "websocket" source type
-# api-key: API key for "finnhub" source type
 
 market-data:
   source-type: websocket
   symbols: BTC-USD,ETH-USD
   tick-interval-ms: 200
   websocket-url: wss://ws-feed.exchange.coinbase.com
-  api-key: ""
-
-# ============================================
-# CONFIGURATION EXAMPLES
-# ============================================
-
-# --- OPTION 1: Simulated Data (Default - No Account Needed) ---
-# market-data:
-#   source-type: random
-#   symbols: NIFTY50,NIFTYBANK,RELIANCE,TCS,INFY
-#   tick-interval-ms: 200
-
-# --- OPTION 2: Coinbase Crypto (Free - No Account Needed) ---
-# market-data:
-#   source-type: websocket
-#   symbols: BTC-USD,ETH-USD
-#   websocket-url: wss://ws-feed.exchange.coinbase.com
-
-# --- OPTION 3: Binance Crypto (Free - No Account Needed) ---
-# market-data:
-#   source-type: websocket
-#   symbols: BTCUSDT,ETHUSDT
-#   websocket-url: wss://stream.binance.com:9443/ws
-
-# --- OPTION 4: Finnhub (Free Tier - API Key Required) ---
-# Get FREE API key at: https://finnhub.io/register
-# market-data:
-#   source-type: finnhub
-#   symbols: AAPL,MSFT,GOOGL,BINANCE:BTCUSDT
-#   api-key: YOUR_FREE_FINNHUB_API_KEY
-
-

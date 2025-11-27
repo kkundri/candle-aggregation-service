@@ -38,12 +38,14 @@ public class HistoryController {
     }
 
     @Operation(summary = "Get historical candle data",
-            description = "Retrieves OHLC candlestick data for a symbol, interval, and time range.")
+            description = "Retrieves OHLC candlestick data for a symbol, interval, and time range. " +
+                    "If 'from' is not provided, defaults to current time - 5 minutes (300 seconds). " +
+                    "If 'to' is not provided, defaults to current time - 2 seconds.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Successfully retrieved candle data",
                     content = @Content(mediaType = "application/json",
                             examples = @ExampleObject(value = """
-                                    {"s":"ok","t":[1620000000],"o":[29500.5],"h":[29510.0],"l":[29490.0],"c":[29505.0],"v":[10]}
+                                    {"s":"ok","t":[1732700000],"o":[95500.5],"h":[95510.0],"l":[95490.0],"c":[95505.0],"v":[10]}
                                     """))),
             @ApiResponse(responseCode = "400", description = "Invalid request parameters")
     })
@@ -56,20 +58,17 @@ public class HistoryController {
                     schema = @Schema(allowableValues = {"1s", "5s", "1m", "15m", "1h"}))
             @RequestParam String interval,
 
-            @Parameter(description = "Start time (UNIX seconds)", example = "1700000000", required = true)
-            @RequestParam long from,
+            @Parameter(description = "Start time (UNIX seconds). Defaults to current time - 300 seconds (5 minutes). Example: 1732699700",
+                    example = "1732699700")
+            @RequestParam(required = false) Long from,
 
-            @Parameter(description = "End time (UNIX seconds)", example = "1700003600", required = true)
-            @RequestParam long to
+            @Parameter(description = "End time (UNIX seconds). Defaults . Example: 1832699998",
+                    example = "1832699998")
+            @RequestParam(required = false) Long to
     ) {
         if (symbol == null || symbol.isBlank()) {
             return ResponseEntity.badRequest()
                     .body(Map.of("s", "error", "errmsg", "symbol is required and must not be blank"));
-        }
-
-        if (from <= 0 || to <= 0) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("s", "error", "errmsg", "from/to must be positive UNIX seconds (not milliseconds)"));
         }
 
         final Interval parsedInterval;
@@ -81,7 +80,14 @@ public class HistoryController {
                             ". Valid values are: 1s, 5s, 1m, 15m, 1h"));
         }
 
-        List<Candle> candles = aggregationService.getHistory(symbol, parsedInterval, from, to);
+        // Default 'to' to current time - 2 seconds if not provided
+        long currentTimeSec = System.currentTimeMillis() / 1000;
+        long toTime = (to != null && to > 0) ? to : (currentTimeSec - 2);
+
+        // Default 'from' to current time - 5 minutes (300 seconds) if not provided
+        long fromTime = (from != null && from > 0) ? from : (currentTimeSec - 300);
+
+        List<Candle> candles = aggregationService.getHistory(symbol, parsedInterval, fromTime, toTime);
 
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("s", "ok");

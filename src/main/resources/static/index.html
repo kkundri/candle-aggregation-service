@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Candle Aggregation Service</title>
+    
+    <!-- TradingView Lightweight Charts -->
+    <script src="https://unpkg.com/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background: #1a1a1a;
+            color: #fff;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        /* Header */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px 20px;
+            background: #2d2d2d;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+        
+        .symbol-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .symbol-name {
+            font-size: 18px;
+            font-weight: bold;
+        }
+        
+        .price {
+            font-size: 16px;
+        }
+        
+        .price.up { color: #26a69a; }
+        .price.down { color: #ef5350; }
+        
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        select, button {
+            padding: 8px 12px;
+            border: 1px solid #444;
+            border-radius: 4px;
+            background: #333;
+            color: #fff;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        
+        select:hover, button:hover {
+            border-color: #666;
+        }
+        
+        button.active {
+            background: #26a69a;
+            border-color: #26a69a;
+        }
+        
+        /* Chart */
+        .chart-container {
+            background: #131722;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        #chart {
+            width: 100%;
+            height: 500px;
+        }
+        
+        /* Footer */
+        .footer {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 20px;
+            background: #2d2d2d;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-size: 12px;
+            color: #888;
+        }
+        
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #26a69a;
+        }
+        
+        .status-dot.error {
+            background: #ef5350;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="symbol-info">
+                <select id="symbolSelect">
+                    <option value="BTC-USD">BTC-USD</option>
+                    <option value="ETH-USD">ETH-USD</option>
+                </select>
+                <span class="price up" id="currentPrice">-</span>
+            </div>
+            <div class="controls">
+                <button class="interval-btn" data-interval="1s">1s</button>
+                <button class="interval-btn" data-interval="5s">5s</button>
+                <button class="interval-btn active" data-interval="1m">1m</button>
+                <button class="interval-btn" data-interval="15m">15m</button>
+                <button class="interval-btn" data-interval="1h">1H</button>
+                <select id="timeRange">
+                    <option value="300">5 Min</option>
+                    <option value="900">15 Min</option>
+                    <option value="3600" selected>1 Hour</option>
+                    <option value="86400">1 Day</option>
+                </select>
+                <button id="refreshBtn">↻ Refresh</button>
+                <button id="autoBtn" class="active">Auto</button>
+            </div>
+        </div>
+        
+        <!-- Chart -->
+        <div class="chart-container">
+            <div id="chart"></div>
+        </div>
+        
+        <!-- Footer -->
+        <div class="footer">
+            <div class="status">
+                <div class="status-dot" id="statusDot"></div>
+                <span id="statusText">Connected</span>
+            </div>
+            <div id="stats">Candles: 0 | Volume: 0</div>
+            <div id="timeDisplay">-</div>
+        </div>
+    </div>
+    
+    <script>
+        // ========================================
+        // Configuration
+        // ========================================
+        let chart = null;
+        let candleSeries = null;
+        let volumeSeries = null;
+        let autoInterval = null;
+        
+        let currentSymbol = 'BTC-USD';
+        let currentInterval = '1m';
+        
+        // ========================================
+        // Initialize Chart
+        // ========================================
+        function initChart() {
+            const container = document.getElementById('chart');
+            
+            chart = LightweightCharts.createChart(container, {
+                width: container.clientWidth,
+                height: 500,
+                layout: {
+                    background: { type: 'solid', color: '#131722' },
+                    textColor: '#d1d4dc',
+                },
+                grid: {
+                    vertLines: { color: '#1e222d' },
+                    horzLines: { color: '#1e222d' },
+                },
+                crosshair: {
+                    mode: LightweightCharts.CrosshairMode.Normal,
+                },
+                rightPriceScale: {
+                    borderColor: '#2a2e39',
+                    scaleMargins: { top: 0.1, bottom: 0.2 },
+                },
+                timeScale: {
+                    borderColor: '#2a2e39',
+                    timeVisible: true,
+                    secondsVisible: true,
+                },
+            });
+            
+            // Candlestick series
+            candleSeries = chart.addCandlestickSeries({
+                upColor: '#26a69a',
+                downColor: '#ef5350',
+                borderDownColor: '#ef5350',
+                borderUpColor: '#26a69a',
+                wickDownColor: '#ef5350',
+                wickUpColor: '#26a69a',
+            });
+            
+            // Volume series at bottom
+            volumeSeries = chart.addHistogramSeries({
+                priceFormat: { type: 'volume' },
+                priceScaleId: '',
+                scaleMargins: { top: 0.85, bottom: 0 },
+            });
+            
+            // Resize handler
+            window.addEventListener('resize', () => {
+                chart.applyOptions({ width: container.clientWidth });
+            });
+            
+            setupEvents();
+            startAutoRefresh();
+            loadData();
+        }
+        
+        // ========================================
+        // Event Handlers
+        // ========================================
+        function setupEvents() {
+            // Symbol select
+            document.getElementById('symbolSelect').addEventListener('change', (e) => {
+                currentSymbol = e.target.value;
+                loadData();
+            });
+            
+            // Interval buttons
+            document.querySelectorAll('.interval-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.interval-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentInterval = btn.dataset.interval;
+                    loadData();
+                });
+            });
+            
+            // Time range
+            document.getElementById('timeRange').addEventListener('change', loadData);
+            
+            // Refresh
+            document.getElementById('refreshBtn').addEventListener('click', loadData);
+            
+            // Auto toggle
+            document.getElementById('autoBtn').addEventListener('click', toggleAuto);
+        }
+        
+        // ========================================
+        // Load Data
+        // ========================================
+        async function loadData() {
+            const range = parseInt(document.getElementById('timeRange').value);
+            const now = Math.floor(Date.now() / 1000);
+            const from = now - range;
+            
+            try {
+                const url = `/history?symbol=${currentSymbol}&interval=${currentInterval}&from=${from}&to=${now}`;
+                const res = await fetch(url);
+                
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                
+                const data = await res.json();
+                
+                if (data.s === 'error') {
+                    updateStatus(data.errmsg, true);
+                    return;
+                }
+                
+                if (!data.t || data.t.length === 0) {
+                    updateStatus('No data', true);
+                    return;
+                }
+                
+                // Candlestick data
+                const candleData = data.t.map((time, i) => ({
+                    time: time,
+                    open: data.o[i],
+                    high: data.h[i],
+                    low: data.l[i],
+                    close: data.c[i],
+                }));
+                
+                // Volume data with colors
+                const volData = data.t.map((time, i) => ({
+                    time: time,
+                    value: data.v[i],
+                    color: data.c[i] >= data.o[i] 
+                        ? 'rgba(38, 166, 154, 0.5)' 
+                        : 'rgba(239, 83, 80, 0.5)',
+                }));
+                
+                candleSeries.setData(candleData);
+                volumeSeries.setData(volData);
+                
+                // Update price display
+                const lastIdx = data.t.length - 1;
+                const lastClose = data.c[lastIdx];
+                const firstOpen = data.o[0];
+                const isUp = lastClose >= firstOpen;
+                
+                const priceEl = document.getElementById('currentPrice');
+                priceEl.textContent = formatPrice(lastClose);
+                priceEl.className = 'price ' + (isUp ? 'up' : 'down');
+                
+                // Update stats
+                const totalVol = data.v.reduce((a, b) => a + b, 0);
+                document.getElementById('stats').textContent = 
+                    `Candles: ${data.t.length} | Volume: ${formatVol(totalVol)}`;
+                
+                chart.timeScale().fitContent();
+                updateStatus('Connected', false);
+                
+            } catch (err) {
+                updateStatus('Error: ' + err.message, true);
+            }
+        }
+        
+        // ========================================
+        // Helpers
+        // ========================================
+        function formatPrice(p) {
+            if (p >= 1000) return p.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            return p.toFixed(4);
+        }
+        
+        function formatVol(v) {
+            if (v >= 1000000) return (v / 1000000).toFixed(1) + 'M';
+            if (v >= 1000) return (v / 1000).toFixed(1) + 'K';
+            return v.toString();
+        }
+        
+        function updateStatus(msg, isError) {
+            document.getElementById('statusText').textContent = msg;
+            document.getElementById('statusDot').className = 'status-dot' + (isError ? ' error' : '');
+        }
+        
+        function startAutoRefresh() {
+            if (autoInterval) clearInterval(autoInterval);
+            autoInterval = setInterval(loadData, 2000);
+            document.getElementById('autoBtn').classList.add('active');
+        }
+        
+        function stopAutoRefresh() {
+            if (autoInterval) {
+                clearInterval(autoInterval);
+                autoInterval = null;
+            }
+            document.getElementById('autoBtn').classList.remove('active');
+        }
+        
+        function toggleAuto() {
+            autoInterval ? stopAutoRefresh() : startAutoRefresh();
+        }
+        
+        // Update time
+        setInterval(() => {
+            document.getElementById('timeDisplay').textContent = 
+                new Date().toLocaleTimeString();
+        }, 1000);
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', initChart);
+    </script>
+</body>
+</html>
